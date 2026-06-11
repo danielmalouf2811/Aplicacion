@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum MovementType {
+  ENTRADA
+  SALIDA
+}
+
+enum CashFlowType {
+  INGRESO
+  EGRESO
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements InventoryMovement[]
+  sales     Sale[]
+  cashFlows CashFlow[]
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  category  String
+  unit      String
+  quantity  Int      @default(0)
+  cost      Float    @default(0)
+  price     Float    @default(0)
+  minStock  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements InventoryMovement[]
+  saleItems SaleItem[]
+}
+
+model InventoryMovement {
+  id        String       @id @default(cuid())
+  type      MovementType
+  quantity  Int
+  reason    String
+  date      DateTime     @default(now())
+  productId String
+  product   Product      @relation(fields: [productId], references: [id])
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  saleId    String?
+  sale      Sale?        @relation(fields: [saleId], references: [id])
+}
+
+model Sale {
+  id       String   @id @default(cuid())
+  number   Int      @unique @default(autoincrement())
+  date     DateTime @default(now())
+  customer String   @default("Cliente general")
+  subtotal Float
+  total    Float
+  userId   String
+  user     User     @relation(fields: [userId], references: [id])
+
+  items     SaleItem[]
+  movements InventoryMovement[]
+  cashFlows CashFlow[]
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  quantity  Int
+  unitPrice Float
+  subtotal  Float
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model CashFlow {
+  id          String       @id @default(cuid())
+  date        DateTime     @default(now())
+  type        CashFlowType
+  category    String
+  description String
+  amount      Float
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  saleId      String?
+  sale        Sale?        @relation(fields: [saleId], references: [id])
+}
